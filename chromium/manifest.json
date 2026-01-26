@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "PDF Logo Hider",
+  "version": "2.0.0",
+  "description": "Automatically masks logos and watermarks in PDFs without modifying the file",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "*://*/*",
+    "file:///*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "PDF Logo Hider - Click to open PDF in viewer"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["viewer.html", "viewer.js", "pdfjs/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
