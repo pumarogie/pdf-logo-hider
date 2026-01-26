@@ -1,0 +1,33 @@
+{
+  "manifest_version": 2,
+  "name": "PDF Logo Hider",
+  "version": "2.0.0",
+  "description": "Automatically masks logos and watermarks in PDFs without modifying the file",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "webRequest",
+    "webRequestBlocking",
+    "*://*/*",
+    "file:///*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_title": "PDF Logo Hider Settings"
+  },
+  "web_accessible_resources": [
+    "viewer.html",
+    "viewer.js",
+    "pdfjs/*"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "pdf-logo-hider@firefox",
+      "strict_min_version": "91.0"
+    }
+  }
+}
