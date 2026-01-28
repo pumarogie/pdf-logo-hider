@@ -6,10 +6,21 @@ console.log('[PDF Logo Hider] Service worker starting...');
 // Get extension's viewer URL
 const viewerUrl = chrome.runtime.getURL('viewer.html');
 
+// Check if extension is enabled (reads from storage every time to handle service worker restarts)
+async function isExtensionEnabled() {
+  try {
+    const result = await chrome.storage.local.get(['enabled']);
+    // Default to true if not set
+    return result.enabled !== false;
+  } catch (error) {
+    console.error('[PDF Logo Hider] Error checking enabled state:', error);
+    return true; // Default to enabled on error
+  }
+}
+
 // Check if URL is a PDF
 function isPdfUrl(url) {
   if (!url) return false;
-  const lowerUrl = url.toLowerCase();
   // Check for .pdf extension (with optional query/hash)
   return /\.pdf($|\?|#)/i.test(url);
 }
@@ -29,9 +40,16 @@ function redirectToViewer(tabId, pdfUrl) {
 }
 
 // Listen for navigation to PDF files
-chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   // Only handle main frame navigation
   if (details.frameId !== 0) return;
+  
+  // Check storage for enabled state (handles service worker restarts)
+  const enabled = await isExtensionEnabled();
+  if (!enabled) {
+    console.log('[PDF Logo Hider] Extension disabled, skipping redirect');
+    return;
+  }
   
   if (isPdfUrl(details.url) && !isViewerUrl(details.url)) {
     console.log('[PDF Logo Hider] PDF navigation detected:', details.url);
@@ -40,8 +58,12 @@ chrome.webNavigation.onBeforeNavigate.addListener((details) => {
 });
 
 // Also listen for completed navigation (backup for some edge cases)
-chrome.webNavigation.onCompleted.addListener((details) => {
+chrome.webNavigation.onCompleted.addListener(async (details) => {
   if (details.frameId !== 0) return;
+  
+  // Check storage for enabled state (handles service worker restarts)
+  const enabled = await isExtensionEnabled();
+  if (!enabled) return;
   
   if (isPdfUrl(details.url) && !isViewerUrl(details.url)) {
     console.log('[PDF Logo Hider] PDF loaded, redirecting:', details.url);
@@ -50,23 +72,12 @@ chrome.webNavigation.onCompleted.addListener((details) => {
 });
 
 // Handle browser action click - open current tab's PDF in viewer
-chrome.action.onClicked.addListener((tab) => {
+chrome.action.onClicked.addListener(async (tab) => {
   if (tab.url && isPdfUrl(tab.url) && !isViewerUrl(tab.url)) {
     redirectToViewer(tab.id, tab.url);
   } else {
     // If not on a PDF, show a message
     console.log('[PDF Logo Hider] Not a PDF page');
-  }
-});
-
-// Check existing tabs on startup
-chrome.tabs.query({}, (tabs) => {
-  console.log('[PDF Logo Hider] Checking', tabs.length, 'existing tabs...');
-  for (const tab of tabs) {
-    if (tab.url && isPdfUrl(tab.url) && !isViewerUrl(tab.url)) {
-      console.log('[PDF Logo Hider] Found existing PDF tab:', tab.id);
-      // Don't auto-redirect existing tabs, let user click the icon
-    }
   }
 });
 

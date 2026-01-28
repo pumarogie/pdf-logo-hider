@@ -13,17 +13,22 @@ let masksEnabled = true;
 let maskColor = '#ffffff';
 let maskOpacity = 0.95;
 
+// Custom mask position (can be adjusted by user)
+let maskX = 75;      // X position (% from left)
+let maskY = 2;       // Y position (% from top)
+let maskWidth = 23;  // Width (%)
+let maskHeight = 12; // Height (%)
+
 // Detected mask regions (will be populated by detector)
 let detectedRegions = [];
 
-// Fallback heuristic regions (used if detection fails)
-const fallbackRegions = [
-  { name: 'top-right', x: 87, y: 1, width: 12, height: 9 }
-];
-
-// Get current mask regions (detected or fallback)
+// Get current mask regions (always use user-defined position from sliders)
 function getMaskRegions() {
-  return detectedRegions.length > 0 ? detectedRegions : fallbackRegions;
+  // Always use the user-configurable region from popup sliders
+  // This ensures slider changes are immediately reflected
+  return [
+    { name: 'top-right-header', x: maskX, y: maskY, width: maskWidth, height: maskHeight }
+  ];
 }
 
 // DOM elements
@@ -45,18 +50,24 @@ const storage = typeof browser !== 'undefined' ? browser.storage : chrome.storag
 // Load settings from storage
 async function loadSettings() {
   try {
-    const result = await storage.local.get(['enabled', 'opacity', 'maskColor']);
+    const result = await storage.local.get(['enabled', 'opacity', 'maskColor', 'maskX', 'maskY', 'maskWidth', 'maskHeight']);
     
     masksEnabled = result.enabled !== false; // default true
     maskOpacity = result.opacity !== undefined ? result.opacity : 0.95;
     maskColor = result.maskColor || '#ffffff';
+    
+    // Load custom mask position (with defaults for TUM logo)
+    maskX = result.maskX !== undefined ? result.maskX : 75;
+    maskY = result.maskY !== undefined ? result.maskY : 2;
+    maskWidth = result.maskWidth !== undefined ? result.maskWidth : 23;
+    maskHeight = result.maskHeight !== undefined ? result.maskHeight : 12;
     
     // Update checkbox state
     if (masksEnabledCheckbox) {
       masksEnabledCheckbox.checked = masksEnabled;
     }
     
-    console.log('[PDF Logo Hider] Settings loaded:', { masksEnabled, maskOpacity, maskColor });
+    console.log('[PDF Logo Hider] Settings loaded:', { masksEnabled, maskOpacity, maskColor, maskX, maskY, maskWidth, maskHeight });
   } catch (e) {
     console.log('[PDF Logo Hider] Could not load settings, using defaults');
   }
@@ -69,24 +80,40 @@ function setupStorageListener() {
       if (area === 'local') {
         let needsUpdate = false;
         
-        if (changes.enabled !== undefined) {
+        if ('enabled' in changes) {
           masksEnabled = changes.enabled.newValue;
           if (masksEnabledCheckbox) {
             masksEnabledCheckbox.checked = masksEnabled;
           }
           needsUpdate = true;
         }
-        if (changes.opacity !== undefined) {
+        if ('opacity' in changes) {
           maskOpacity = changes.opacity.newValue;
           needsUpdate = true;
         }
-        if (changes.maskColor !== undefined) {
+        if ('maskColor' in changes) {
           maskColor = changes.maskColor.newValue;
+          needsUpdate = true;
+        }
+        if ('maskX' in changes) {
+          maskX = changes.maskX.newValue;
+          needsUpdate = true;
+        }
+        if ('maskY' in changes) {
+          maskY = changes.maskY.newValue;
+          needsUpdate = true;
+        }
+        if ('maskWidth' in changes) {
+          maskWidth = changes.maskWidth.newValue;
+          needsUpdate = true;
+        }
+        if ('maskHeight' in changes) {
+          maskHeight = changes.maskHeight.newValue;
           needsUpdate = true;
         }
         
         if (needsUpdate) {
-          console.log('[PDF Logo Hider] Settings changed:', { masksEnabled, maskOpacity, maskColor });
+          console.log('[PDF Logo Hider] Settings changed:', { masksEnabled, maskOpacity, maskColor, maskX, maskY, maskWidth, maskHeight });
           updateAllMasks();
         }
       }

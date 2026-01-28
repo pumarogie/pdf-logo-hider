@@ -1,4 +1,4 @@
-// PDF Logo Hider - Background Script
+// PDF Logo Hider - Background Script (Firefox)
 // Intercepts PDF requests and redirects to custom viewer
 
 console.log('[PDF Logo Hider] Background script starting...');
@@ -6,11 +6,40 @@ console.log('[PDF Logo Hider] Background script starting...');
 // Get extension's viewer URL
 const viewerUrl = browser.runtime.getURL('viewer.html');
 
+// Extension enabled state (default: true)
+// For Firefox, we use in-memory state but ensure it's always synced with storage
+let isEnabled = true;
+let settingsLoaded = false;
+
+// Load settings from storage (called on startup and ensures state is synced)
+async function loadSettings() {
+  try {
+    const result = await browser.storage.local.get(['enabled']);
+    // Default to true if not set
+    isEnabled = result.enabled !== false;
+    settingsLoaded = true;
+    console.log('[PDF Logo Hider] Settings loaded, enabled:', isEnabled);
+  } catch (error) {
+    console.error('[PDF Logo Hider] Error loading settings:', error);
+    settingsLoaded = true;
+  }
+}
+
+// Listen for settings changes from popup (real-time sync)
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && 'enabled' in changes) {
+    isEnabled = changes.enabled.newValue;
+    console.log('[PDF Logo Hider] Enabled state changed:', isEnabled);
+  }
+});
+
+// Load settings immediately on startup
+loadSettings();
+
 // Check if URL is a PDF
 function isPdfUrl(url) {
   if (!url) return false;
-  const lowerUrl = url.toLowerCase();
-  return lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?') || lowerUrl.includes('.pdf#');
+  return /\.pdf($|\?|#)/i.test(url);
 }
 
 // Check if URL is already our viewer
@@ -20,6 +49,12 @@ function isViewerUrl(url) {
 
 // Redirect PDF requests to our viewer
 function handleBeforeRequest(details) {
+  // Skip if extension is disabled
+  if (!isEnabled) {
+    console.log('[PDF Logo Hider] Extension disabled, skipping redirect');
+    return {};
+  }
+  
   const url = details.url;
   
   // Skip if already our viewer or not a PDF

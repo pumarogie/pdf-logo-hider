@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      width: 300px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      color: #333;
+      background: #fff;
+    }
+    
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #1a1a1a;
+    }
+    
+    h2 {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 16px 0 12px 0;
+      color: #555;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+    }
+    
+    .setting {
+      margin-bottom: 12px;
+    }
+    
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    
+    label {
+      font-weight: 500;
+      font-size: 13px;
+    }
+    
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 26px;
+    }
+    
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: 0.2s;
+      border-radius: 26px;
+    }
+    
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    
+    .toggle input:checked + .toggle-slider {
+      background-color: #0060df;
+    }
+    
+    .toggle input:checked + .toggle-slider:before {
+      transform: translateX(22px);
+    }
+    
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #ddd;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0060df;
+      cursor: pointer;
+    }
+    
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0060df;
+      cursor: pointer;
+      border: none;
+    }
+    
+    .value-display {
+      font-size: 12px;
+      color: #666;
+      text-align: right;
+      min-width: 40px;
+    }
+    
+    .color-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    input[type="color"] {
+      width: 32px;
+      height: 32px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+    }
+    
+    .info {
+      font-size: 11px;
+      color: #888;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+    }
+    
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+    }
+    
+    .status-dot.active {
+      background: #30e60b;
+    }
+    
+    .position-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    
+    .position-grid .setting {
+      margin-bottom: 8px;
+    }
+    
+    .reset-btn {
+      background: #f0f0f0;
+      border: 1px solid #ddd;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #555;
+    }
+    
+    .reset-btn:hover {
+      background: #e5e5e5;
+    }
+  </style>
+</head>
+<body>
+  <h1>PDF Logo Hider</h1>
+  
+  <div class="setting">
+    <div class="setting-row">
+      <label for="enabled">Enable masking</label>
+      <div class="toggle">
+        <input type="checkbox" id="enabled" checked>
+        <span class="toggle-slider"></span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="setting">
+    <div class="setting-row">
+      <label for="opacity">Mask opacity</label>
+      <span class="value-display" id="opacity-value">95%</span>
+    </div>
+    <input type="range" id="opacity" min="50" max="100" value="95">
+  </div>
+  
+  <div class="setting">
+    <div class="setting-row">
+      <label for="color">Mask color</label>
+      <div class="color-picker">
+        <input type="color" id="color" value="#ffffff">
+      </div>
+    </div>
+  </div>
+  
+  <h2>Mask Position</h2>
+  
+  <div class="position-grid">
+    <div class="setting">
+      <div class="setting-row">
+        <label for="maskX">X position</label>
+        <span class="value-display" id="maskX-value">75%</span>
+      </div>
+      <input type="range" id="maskX" min="0" max="90" value="75">
+    </div>
+    
+    <div class="setting">
+      <div class="setting-row">
+        <label for="maskY">Y position</label>
+        <span class="value-display" id="maskY-value">2%</span>
+      </div>
+      <input type="range" id="maskY" min="0" max="90" value="2">
+    </div>
+    
+    <div class="setting">
+      <div class="setting-row">
+        <label for="maskWidth">Width</label>
+        <span class="value-display" id="maskWidth-value">23%</span>
+      </div>
+      <input type="range" id="maskWidth" min="5" max="50" value="23">
+    </div>
+    
+    <div class="setting">
+      <div class="setting-row">
+        <label for="maskHeight">Height</label>
+        <span class="value-display" id="maskHeight-value">12%</span>
+      </div>
+      <input type="range" id="maskHeight" min="5" max="30" value="12">
+    </div>
+  </div>
+  
+  <div class="setting">
+    <button class="reset-btn" id="reset-position">Reset to TUM defaults</button>
+  </div>
+  
+  <div class="info">
+    <div class="status">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-text">Ready</span>
+    </div>
+    <p>Adjust mask position to cover logos. Changes apply instantly to open PDFs.</p>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
