@@ -42,6 +42,7 @@ const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
 const zoomInBtn = document.getElementById('zoom-in');
 const zoomOutBtn = document.getElementById('zoom-out');
+const downloadBtn = document.getElementById('download-btn');
 const masksEnabledCheckbox = document.getElementById('masks-enabled');
 
 // Storage API (works for both Firefox and Chromium)
@@ -213,9 +214,57 @@ async function renderPage(pageNum) {
     viewport: scaledViewport
   }).promise;
   
+  // Add text layer for search and selection
+  await renderTextLayer(page, pageWrapper, viewport);
+  
   createMasks(pageWrapper, cssWidth, cssHeight);
   
   return { pageWrapper, canvas, cssWidth, cssHeight };
+}
+
+// Render text layer for a page (enables Ctrl+F search and text selection)
+async function renderTextLayer(page, pageWrapper, viewport) {
+  try {
+    const textContent = await page.getTextContent();
+    
+    const textLayer = document.createElement('div');
+    textLayer.className = 'text-layer';
+    
+    textContent.items.forEach(item => {
+      if (!item.str || item.str.trim() === '') return;
+      
+      const span = document.createElement('span');
+      span.textContent = item.str;
+      
+      // Get transform matrix: [scaleX, skewX, skewY, scaleY, translateX, translateY]
+      const tx = item.transform[4];
+      const ty = item.transform[5];
+      
+      // Calculate font size from transform matrix
+      const fontSize = Math.sqrt(item.transform[0] * item.transform[0] + item.transform[1] * item.transform[1]);
+      
+      // Position the text span
+      const left = tx * currentScale;
+      const bottom = ty * currentScale;
+      const top = viewport.height - bottom;
+      
+      span.style.left = left + 'px';
+      span.style.top = (top - fontSize * currentScale) + 'px';
+      span.style.fontSize = (fontSize * currentScale) + 'px';
+      
+      // Handle rotation if present
+      const angle = Math.atan2(item.transform[1], item.transform[0]);
+      if (Math.abs(angle) > 0.01) {
+        span.style.transform = `rotate(${-angle}rad)`;
+      }
+      
+      textLayer.appendChild(span);
+    });
+    
+    pageWrapper.appendChild(textLayer);
+  } catch (e) {
+    console.log('[PDF Logo Hider] Could not render text layer:', e);
+  }
 }
 
 // Render all pages
@@ -541,6 +590,21 @@ masksEnabledCheckbox.addEventListener('change', () => {
   // Save to storage
   storage.local.set({ enabled: masksEnabled });
   updateAllMasks();
+});
+
+// Download button
+downloadBtn.addEventListener('click', () => {
+  const pdfUrl = getPdfUrl();
+  if (pdfUrl) {
+    // Create a temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = pdfUrl;
+    link.download = pdfUrl.split('/').pop() || 'document.pdf';
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 });
 
 // Keyboard shortcuts

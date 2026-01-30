@@ -121,6 +121,32 @@
       pointer-events: none;
     }
     
+    .text-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow: hidden;
+      line-height: 1;
+      z-index: 5;
+    }
+    
+    .text-layer span {
+      position: absolute;
+      white-space: pre;
+      color: transparent;
+      transform-origin: 0% 0%;
+    }
+    
+    .text-layer span::selection {
+      background: rgba(0, 100, 255, 0.3);
+    }
+    
+    .text-layer .highlight {
+      background-color: rgba(255, 255, 0, 0.4);
+    }
+    
     #loading {
       position: fixed;
       top: 50%;
@@ -168,6 +194,7 @@
     <span id="zoom-level">100%</span>
     <button id="zoom-in">+</button>
     <div class="spacer"></div>
+    <button id="download-btn">Download</button>
     <label id="mask-toggle">
       <input type="checkbox" id="masks-enabled" checked>
       Hide Logos
