@@ -38,8 +38,13 @@ loadSettings();
 
 // Check if URL is a PDF
 function isPdfUrl(url) {
-  if (!url) return false;
-  return /\.pdf($|\?|#)/i.test(url);
+  try {
+    const parsed = new URL(url);
+    return ['http:', 'https:', 'file:'].includes(parsed.protocol)
+      && /\.pdf$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
 }
 
 // Check if URL is already our viewer
@@ -62,7 +67,6 @@ function handleBeforeRequest(details) {
     return {};
   }
   
-  console.log('[PDF Logo Hider] Intercepting PDF:', url);
   
   // Redirect to our viewer
   const redirectUrl = viewerUrl + '?file=' + encodeURIComponent(url);

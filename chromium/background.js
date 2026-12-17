@@ -20,9 +20,13 @@ async function isExtensionEnabled() {
 
 // Check if URL is a PDF
 function isPdfUrl(url) {
-  if (!url) return false;
-  // Check for .pdf extension (with optional query/hash)
-  return /\.pdf($|\?|#)/i.test(url);
+  try {
+    const parsed = new URL(url);
+    return ['http:', 'https:', 'file:'].includes(parsed.protocol)
+      && /\.pdf$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
 }
 
 // Check if URL is already our viewer
@@ -34,7 +38,6 @@ function isViewerUrl(url) {
 function redirectToViewer(tabId, pdfUrl) {
   if (isViewerUrl(pdfUrl)) return;
   
-  console.log('[PDF Logo Hider] Redirecting PDF to viewer:', pdfUrl);
   const redirectUrl = viewerUrl + '?file=' + encodeURIComponent(pdfUrl);
   chrome.tabs.update(tabId, { url: redirectUrl });
 }
@@ -52,7 +55,6 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   }
   
   if (isPdfUrl(details.url) && !isViewerUrl(details.url)) {
-    console.log('[PDF Logo Hider] PDF navigation detected:', details.url);
     redirectToViewer(details.tabId, details.url);
   }
 });
@@ -66,7 +68,6 @@ chrome.webNavigation.onCompleted.addListener(async (details) => {
   if (!enabled) return;
   
   if (isPdfUrl(details.url) && !isViewerUrl(details.url)) {
-    console.log('[PDF Logo Hider] PDF loaded, redirecting:', details.url);
     redirectToViewer(details.tabId, details.url);
   }
 });
